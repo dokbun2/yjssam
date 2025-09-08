@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>행복이의 학생 관리 시스템</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts for Korean Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1 class="app-title">행복이의 학생 관리 시스템</h1>
+                    <p class="app-subtitle">엑셀 파일로 쉽고 편리한 학생 데이터 관리</p>
+                </div>
+                <div class="header-right">
+                    <div class="cache-status hidden" id="cacheStatus">
+                        <div class="cache-indicator">
+                            <span class="cache-icon">💾</span>
+                            <span class="cache-text" id="cacheText">데이터 저장됨</span>
+                        </div>
+                        <button class="cache-clear-btn" id="cacheClearBtn" title="저장된 데이터 삭제">🗑️</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section" id="uploadSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <div class="upload-icon">📁</div>
+                        <h2 class="upload-title">엑셀 파일을 업로드하세요</h2>
+                        <p class="upload-description">드래그 앤 드롭하거나 클릭하여 파일을 선택하세요</p>
+                        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
+                        <button class="upload-button shimmer-effect" id="uploadButton">파일 선택</button>
+                        <div class="file-info">
+                            <small>지원 형식: .xlsx, .xls (최대 10MB)</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loading Section -->
+            <section class="loading-section hidden" id="loadingSection">
+                <div class="loading-content">
+                    <div class="loading-spinner"></div>
+                    <p class="loading-text">파일을 처리하고 있습니다...</p>
+                </div>
+            </section>
+
+            <!-- Data Display Section -->
+            <section class="data-section hidden" id="dataSection">
+                <!-- Controls -->
+                <div class="controls-bar">
+                    <div class="controls-left">
+                        <h2 class="data-title">학생 데이터</h2>
+                        <span class="data-count" id="dataCount">0개 항목</span>
+                    </div>
+                    <div class="controls-right">
+                        <div class="search-container">
+                            <input type="text" id="searchInput" placeholder="학생 이름, 학번 등으로 검색..." class="inline-search-input">
+                            <button id="clearSearch" class="clear-search-inline">✕</button>
+                        </div>
+                        <button class="control-button shimmer-effect" id="addRowButton">➕ 행 추가</button>
+                        <div class="export-dropdown">
+                            <button class="control-button export-button shimmer-effect" id="exportButton">📤 엑셀 다운로드</button>
+                            <div class="export-options hidden" id="exportOptions">
+                                <button class="export-option" id="exportCurrent">현재 페이지만</button>
+                                <button class="export-option" id="exportFiltered">검색결과 전체</button>
+                                <button class="export-option" id="exportAll">전체 데이터</button>
+                            </div>
+                        </div>
+                        <button class="control-button shimmer-effect" id="newFileButton">📁 새 파일</button>
+                    </div>
+                </div>
+
+
+                <!-- Table Container -->
+                <div class="table-container" id="tableContainer">
+                    <table class="data-table" id="dataTable">
+                        <thead id="tableHead"></thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-container hidden" id="paginationContainer">
+                    <div class="pagination-info">
+                        <span id="paginationInfo">1-30 of 100 항목</span>
+                    </div>
+                    <div class="pagination-controls">
+                        <button class="pagination-btn shimmer-effect" id="firstPageBtn" title="첫 페이지">⏮</button>
+                        <button class="pagination-btn shimmer-effect" id="prevPageBtn" title="이전 페이지">◀</button>
+                        <div class="page-numbers" id="pageNumbers"></div>
+                        <button class="pagination-btn shimmer-effect" id="nextPageBtn" title="다음 페이지">▶</button>
+                        <button class="pagination-btn shimmer-effect" id="lastPageBtn" title="마지막 페이지">⏭</button>
+                    </div>
+                    <div class="page-size-selector">
+                        <select id="pageSizeSelect" class="page-size-select">
+                            <option value="30">30개씩</option>
+                            <option value="50">50개씩</option>
+                            <option value="100">100개씩</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table Info -->
+                <div class="table-info">
+                    <span class="table-stats" id="tableStats">전체 데이터를 표시하고 있습니다</span>
+                </div>
+            </section>
+
+            <!-- Error Section -->
+            <section class="error-section hidden" id="errorSection">
+                <div class="error-content">
+                    <div class="error-icon">⚠️</div>
+                    <h3 class="error-title">파일 처리 중 오류가 발생했습니다</h3>
+                    <p class="error-message" id="errorMessage">알 수 없는 오류입니다.</p>
+                    <button class="error-button" id="retryButton">다시 시도</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>© 2025 행복이의 학생 관리 시스템 | 학생 데이터의 안전한 관리를 위해 제작되었습니다</p>
+        </footer>
+    </div>
+
+    <!-- Modal for Cell Editing -->
+    <div class="modal-overlay hidden" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">데이터 편집</h3>
+                <button class="modal-close" id="closeModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <label class="modal-label" id="editLabel">값:</label>
+                <input type="text" class="modal-input" id="editInput" placeholder="새로운 값을 입력하세요">
+                <div class="validation-message hidden" id="validationMessage"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-button cancel shimmer-effect" id="cancelEdit">취소</button>
+                <button class="modal-button save shimmer-effect" id="saveEdit">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
